@@ -1,0 +1,24 @@
+# Caddy 反向代理示例：把 dsh web 以 HTTPS 方式发布到 dsh.example.com
+#
+# 前置条件：
+#   1. 域名 A 记录已指向服务器公网 IP
+#   2. 云厂商安全组放行 80、443（不要放行 3080）
+#   3. dsh web 用 --public-url https://dsh.example.com/ --trusted-host dsh.example.com 启动
+#   4. 密码 hash 用： caddy hash-password --plaintext '你的密码'
+
+dsh.example.com {
+	encode zstd gzip
+
+	basic_auth {
+		me $2a$14$请替换成_caddy_hash-password_的输出
+	}
+
+	# Caddy 默认保留浏览器发来的 Host 头、自动透传 WebSocket 升级，
+	# 两者都是 dsh 的 Host/Origin 栅栏与页面连接所必需的，不要额外改写 Host。
+	reverse_proxy 127.0.0.1:3080
+
+	header {
+		# 这是个人工具，别被搜索引擎收录
+		X-Robots-Tag "noindex, nofollow"
+	}
+}
